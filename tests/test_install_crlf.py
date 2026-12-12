@@ -1,4 +1,4 @@
-"""install.py debe tratar igual un archivo con CRLF (clonado en Windows) que con LF."""
+"""install.py must treat a CRLF file (cloned on Windows) the same as an LF one."""
 import sys
 import tempfile
 import unittest

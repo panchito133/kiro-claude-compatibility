@@ -12,7 +12,8 @@ from pathlib import Path
 OK, REVIEW, BLOCK = "OK", "REVIEW", "BLOCK"
 RANK = {OK: 0, REVIEW: 1, BLOCK: 2}
 
-SCRIPT_EXT = {".py", ".sh", ".bash", ".zsh", ".js", ".mjs", ".cjs", ".ts", ".rb", ".pl", ".php", ".ps1", ".psm1"}
+SCRIPT_EXT = {".py", ".pyw", ".sh", ".bash", ".zsh", ".fish", ".js", ".mjs", ".cjs", ".jsx", ".ts", ".mts", ".cts",
+              ".tsx", ".rb", ".pl", ".php", ".ps1", ".psm1", ".psd1", ".lua", ".r", ".go", ".rs", ".swift", ".kts"}
 TEXT_EXT = SCRIPT_EXT | {".md", ".txt", ".json", ".yaml", ".yml", ".toml", ".cfg", ".ini", ".csv", ".html",
                          ".css", ".xml", ".svg", ".rst", ""}
 EXEC_BIN_EXT = {".exe", ".dll", ".so", ".dylib", ".bat", ".cmd", ".com", ".msi", ".scr", ".pif", ".vbs",
@@ -102,23 +103,26 @@ def audit(root):
         ext = p.suffix.lower()
         size = p.stat().st_size
         files.append({"path": rel, "bytes": size, "script": ext in SCRIPT_EXT})
+        file_entry = files[-1]
         data, text = read_text(p)
         # --- binaries ---
         if ext in EXEC_BIN_EXT:
             F.append(finding(BLOCK, "binary-exec", f"executable file ({ext})", rel))
             continue
         for magic, label in MAGIC:
-            if data.startswith(magic) and ext not in (".md", ".txt", ".json"):
+            if data.startswith(magic):  # an executable named .md is still an executable
                 F.append(finding(BLOCK, "binary-magic", label, rel))
                 break
         else:
             if ext not in TEXT_EXT and ext not in DATA_BIN_EXT and b"\x00" in data[:4096]:
                 F.append(finding(REVIEW, "binary-unknown", f"unrecognized binary ({ext or 'no extension'})", rel))
-        if ext in DATA_BIN_EXT or (ext not in TEXT_EXT):
-            continue
-        is_script = ext in SCRIPT_EXT
+        shebang = data.startswith(b"#!")
+        if ext in DATA_BIN_EXT or (ext not in TEXT_EXT and not shebang and b"\x00" in data[:4096]):
+            continue  # real binary data: only the checks above apply
+        is_script = ext in SCRIPT_EXT or shebang  # unknown text extensions are scanned too
         if is_script:
             scripts.append(rel)
+            file_entry["script"] = True
         if skill_md is not None and p == skill_md:
             fm_text = parse_fm(text)
             if len(text) > 30000:

@@ -23,6 +23,17 @@ KIT = Path(__file__).resolve().parent
 KIRO = Path.home() / ".kiro"
 BACKUP = KIRO / "kcc" / "backup" / datetime.date.today().isoformat()
 
+
+def backup_path(name):
+    """A free path in today's backup folder: never reuses an existing one (install + uninstall on the same day)."""
+    BACKUP.mkdir(parents=True, exist_ok=True)
+    dst = BACKUP / name
+    stem, suffix, n = dst.stem, dst.suffix, 1
+    while dst.exists():
+        dst = BACKUP / f"{stem}.{n}{suffix}"
+        n += 1
+    return dst
+
 # (kit folder, destination)
 GLOBAL_MAP = [
     (KIT / "steering", KIRO / "steering"),
@@ -86,8 +97,7 @@ def install_one_skill(name, apply):
     if not apply or all(s == "same" for s in states):
         return
     if dst_dir.exists() and "differs" in states:
-        BACKUP.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(dst_dir, BACKUP / (name + "-" + datetime.datetime.now().strftime("%H%M%S")))
+        shutil.copytree(dst_dir, backup_path(name + "-" + datetime.datetime.now().strftime("%H%M%S")))
         print("          backup of the previous version in", BACKUP)
     for (rel, data), st in zip(files, states):
         if st != "same":
@@ -103,8 +113,7 @@ def uninstall_skill(apply):
             continue
         print(f"[remove ] {dst_dir}")
         if apply:
-            BACKUP.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(dst_dir), str(BACKUP / (name + "-" + datetime.datetime.now().strftime("%H%M%S"))))
+            shutil.move(str(dst_dir), str(backup_path(name + "-" + datetime.datetime.now().strftime("%H%M%S"))))
 
 
 HOOK_SRC = KIT / "hooks" / "kcc-session-brief.json"
@@ -129,14 +138,13 @@ def install_hook(workspace, apply):
     if legacy.exists():
         print(f"[remove ] {legacy} (old format)")
         if apply:
-            BACKUP.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(legacy), str(BACKUP / legacy.name))
+            shutil.move(str(legacy), str(backup_path(legacy.name)))
     if not apply or st == "same":
         return
     if st == "differs":
-        BACKUP.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(dst, BACKUP / dst.name)
-        print(f"          backup in {BACKUP / dst.name}")
+        bk = backup_path(dst.name)
+        shutil.copy2(dst, bk)
+        print(f"          backup in {bk}")
     dst.parent.mkdir(parents=True, exist_ok=True)
     dst.write_text(text, encoding="utf-8", newline="\n")
 
@@ -147,8 +155,7 @@ def uninstall_hook(workspace, apply):
         if dst.exists():
             print(f"[remove ] {dst}")
             if apply:
-                BACKUP.mkdir(parents=True, exist_ok=True)
-                shutil.move(str(dst), str(BACKUP / dst.name))
+                shutil.move(str(dst), str(backup_path(dst.name)))
 
 
 def status(src, dst):
@@ -168,9 +175,9 @@ def install(items, apply):
             if dst.name in ("AGENTS.md", "CLAUDE.md"):
                 print("          (exists and differs: NOT overwritten; merge by hand)")
                 continue
-            BACKUP.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(dst, BACKUP / dst.name)
-            print(f"          backup in {BACKUP / dst.name}")
+            bk = backup_path(dst.name)
+            shutil.copy2(dst, bk)
+            print(f"          backup in {bk}")
         dst.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, dst)
 
@@ -187,8 +194,7 @@ def uninstall(apply):
     for dst in targets:
         print(f"[remove ] {dst}")
         if apply:
-            BACKUP.mkdir(parents=True, exist_ok=True)
-            shutil.move(str(dst), str(BACKUP / dst.name))
+            shutil.move(str(dst), str(backup_path(dst.name)))
     if apply and targets:
         print(f"Moved to {BACKUP} (recoverable).")
 
@@ -202,6 +208,9 @@ def main():
     ap.add_argument("--migrate", type=Path, metavar="PROJECT",
                     help="migrate a Claude Code project to Kiro (see migrate_claude.py); with --uninstall it undoes it")
     args = ap.parse_args()
+    for stream in (sys.stdout, sys.stderr):  # piped output on Windows is cp1252: never crash on a path
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
 
     if args.migrate:
         import migrate_claude

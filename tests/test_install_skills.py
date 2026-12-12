@@ -1,4 +1,4 @@
-"""Instala el kit en un HOME falso y comprueba que claude-to-kiro funciona sin el clon."""
+"""Installs the kit into a fake HOME and checks that claude-to-kiro works without the clone."""
 import os
 import subprocess
 import sys

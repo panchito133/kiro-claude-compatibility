@@ -4,3 +4,6 @@ __pycache__/
 *.bak
 *.zip
 .env
+
+# personal notes, not part of the kit
+eval/video/

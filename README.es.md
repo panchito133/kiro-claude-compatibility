@@ -6,7 +6,7 @@ Hace que Kiro (extensión de VS Code) se comporte como Claude Code: mismas regla
 que funcionan, instalación de skills con auditoría de seguridad y un resumen al abrir cada chat.
 
 Probado con **Kiro 1.6.42** en Windows 11 y Python 3.10+ (solo biblioteca estándar). Resultado de la
-evaluación: 50/50 frente a 50/50 de Claude Code en 10 tareas ([eval/RESULTADOS.md](eval/RESULTADOS.md)).
+evaluación: 50/50 frente a 50/50 de Claude Code en 10 tareas ([eval/RESULTS.md](eval/RESULTS.md), en inglés).
 
 ## Inicio rápido
 
@@ -57,8 +57,8 @@ confirmación para `pip install`, `git push` y para instalar/quitar skills. El i
 ## Migrar un proyecto de Claude Code
 
 ```
-python migrate_claude.py "C:\\Mi Proyecto"            # simulación + informe
-python migrate_claude.py "C:\\Mi Proyecto" --apply    # aplica
+python migrate_claude.py "C:\Mi Proyecto"             # simulación + informe
+python migrate_claude.py "C:\Mi Proyecto" --apply     # aplica
 ```
 
 Solo copia lo nuevo (nunca sobrescribe): `.claude/skills` a `.kiro/skills`, `.claude/agents` a `.kiro/agents`
@@ -92,7 +92,7 @@ Pide en lenguaje normal: *"busca un skill para trabajar con PDF"*, *"instala est
 enseña lo que hacen los scripts y **no instala sin tu sí**; aparece además un cuadro de permisos (segunda barrera).
 Se instala por defecto en el proyecto actual y queda fijado a un commit. Con BLOCK no se instala.
 
-Comando directo: `python "C:\Users\<tu usuario>\.kiro\skills\skill-manager\scripts\kskill.py" <search|inspect|install|list|update|disable|enable|remove>`
+Comando directo: `python "$HOME/.kiro/skills/skill-manager/scripts/kskill.py" <search|inspect|install|list|update|disable|enable|remove>`
 (`--json` va antes del comando). `update` solo compara y muestra el diff; nunca actualiza solo.
 
 ## Límites conocidos
@@ -102,18 +102,17 @@ Comando directo: `python "C:\Users\<tu usuario>\.kiro\skills\skill-manager\scrip
 - Sin `GITHUB_TOKEN` la búsqueda en GitHub puede dar error 403; los repositorios curados siguen funcionando.
 - Los hooks usan el formato V2 (`.kiro/hooks/*.json`) de Kiro 1.6.x; el formato antiguo `.kiro.hook` ya no se lee.
 - El hook de inicio es por proyecto. Las reglas, agentes y `skill-manager` son globales.
-- Sin hacer: instalar plugins completos de Claude (`install-plugin`), servidor MCP, traspaso de memoria
-  Claude → Kiro (descartado: se trabaja por carpetas separadas).
+- Sin hacer: instalar plugins completos de Claude (`install-plugin`) y servidor MCP.
 - Kiro cambia con frecuencia. Si algo deja de funcionar, mira `~/.kiro/logs/<fecha>/kiro.log`
   (por ejemplo `hooks.reload.loaded`) y repite la evaluación.
 
 ## Repetir la evaluación
 
 ```
-python eval/make_workspace.py "C:/ruta/vacia" --como-proyecto "e:\Mi Proyecto"
+python eval/make_workspace.py "C:/ruta/vacia" --as-project "e:\Mi Proyecto"
 ```
 
-Sigue [eval/TAREAS.md](eval/TAREAS.md) (10 tareas, texto exacto) y puntúa con `python eval/check.py "C:/ruta/vacia"`.
+Sigue [eval/TASKS.md](eval/TASKS.md) (10 tareas, texto exacto, en inglés) y puntúa con `python eval/check.py "C:/ruta/vacia"`.
 
 ## Relacionado
 

@@ -96,11 +96,14 @@ def resolve_sha(owner, repo, ref=None):
     lines = [l.split("\t") for l in out.stdout.splitlines() if "\t" in l]
     if not lines:
         die(f"{ref or 'HEAD'} not found in {owner}/{repo}")
-    # prefer the dereferenced tag (^{}) if it exists
-    for sha, name in lines:
-        if name.endswith("^{}"):
-            return sha, name
-    return lines[0][0], lines[0][1]
+    if not ref:
+        return lines[0][0], lines[0][1]
+    # ls-remote matches by the tail of the name (refs/heads/x/main matches "main"): accept exact names only
+    found = {name: sha for sha, name in lines}
+    for name in (f"refs/heads/{ref}", f"refs/tags/{ref}^{{}}", f"refs/tags/{ref}", ref):
+        if name in found:
+            return found[name], name
+    die(f"{ref} not found in {owner}/{repo} (no branch or tag with exactly that name)")
 
 
 def http_get(url, accept=None):
@@ -485,6 +488,9 @@ def do_install(meta, skill_dir, skills_root, skill_dir_as, scope, source):
         die("the quarantine no longer exists; run inspect again")
     if tree_hash(skill_dir) != meta["tree_hash"]:
         die("the quarantine content CHANGED since the inspection (different hash). Not installing; inspect again.")
+    seen = meta.get("audit", {})
+    if seen.get("level") == kcc_audit.BLOCK or any(f.get("level") == kcc_audit.BLOCK for f in seen.get("findings", [])):
+        die("the inspection gave level BLOCK: not installing")
     audit = kcc_audit.audit(skill_dir)
     if audit["level"] == kcc_audit.BLOCK:
         die("audit level is BLOCK: not installing")
@@ -497,7 +503,10 @@ def do_install(meta, skill_dir, skills_root, skill_dir_as, scope, source):
         die("destination outside the skills folder")
     new_text = None
     if (skill_dir / "SKILL.md").is_file():
-        _, new_text, changes, warnings = kcc_convert.convert(skill_dir, skills_root, skill_dir_as, "python", name=name)
+        try:
+            _, new_text, changes, warnings = kcc_convert.convert(skill_dir, skills_root, skill_dir_as, "python", name=name)
+        except (ValueError, UnicodeDecodeError) as e:
+            die("cannot convert SKILL.md: " + str(e))
     else:
         die("no SKILL.md (with that exact name) in the skill")
     stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
@@ -551,6 +560,9 @@ def cmd_install(a):
     meta = json.loads(meta_file.read_text(encoding="utf-8"))
     if not meta["sha"].startswith(approve):
         die("the approved SHA does not match the inspected one")
+    if meta.get("repo") != owner + "/" + repo or (meta.get("path") or "") != path:
+        die("that inspection belongs to " + str(meta.get("repo")) + "/" + str(meta.get("path"))
+            + ", not to " + owner + "/" + repo + "/" + path + "; run inspect again")
     if a.scope == "global":
         root = KIRO_HOME / "skills"
         skill_dir_as = root.resolve().as_posix()
@@ -779,6 +791,9 @@ def set_disabled(a, disable):
         s.pop("disabled_path", None)
         msg = "Enabled: " + s["name"] + " at " + str(dest)
     save_lock(lock)
+    if getattr(a, "json", False):
+        print(json.dumps({"name": s["name"], "disabled": disable, "path": str(target if disable else dest)}, indent=2))
+        return
     print(msg)
     print("Open a new chat in Kiro so it takes this into account.")
 

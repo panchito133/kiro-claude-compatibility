@@ -6,7 +6,7 @@ Makes Kiro (the VS Code extension) behave like Claude Code: the same working rul
 actually work, skill installation with a security audit, and a short briefing when you open each chat.
 
 Tested with **Kiro 1.6.42** on Windows 11 and Python 3.10+ (standard library only). Evaluation result:
-50/50 versus 50/50 for Claude Code across 10 tasks ([eval/RESULTADOS.md](eval/RESULTADOS.md), in Spanish).
+50/50 versus 50/50 for Claude Code across 10 tasks ([eval/RESULTS.md](eval/RESULTS.md)).
 
 ## Quick start
 
@@ -37,8 +37,6 @@ Finally, open a new Kiro chat in the project folder. Undo anything with `--unins
 | `AGENTS.md` and `CLAUDE.md` | your project | Rules shared by Kiro and Claude Code (**edit them to taste**) |
 | Startup hook (optional) | `<project>/.kiro/hooks/` | On chat open: date, pending tasks and git status |
 
-Note: everything the tools print and install is in English. Only the evaluation notes in `eval/` are still in Spanish.
-
 ## Install
 
 Everything is a dry run first; nothing is written until you add `--apply`.
@@ -60,8 +58,8 @@ that file.
 ## Migrating an existing Claude Code project
 
 ```
-python migrate_claude.py "C:\\My Project"            # dry run + report
-python migrate_claude.py "C:\\My Project" --apply    # applies it
+python migrate_claude.py "C:\My Project"             # dry run + report
+python migrate_claude.py "C:\My Project" --apply     # applies it
 ```
 
 Copies only what is new (never overwrites): `.claude/skills` to `.kiro/skills`, `.claude/agents` to
@@ -96,7 +94,7 @@ Ask in plain language: *"find a skill for working with PDFs"*, *"install this sk
 shows you what the scripts do and **does not install without your yes**; a permissions dialog is a second
 barrier. By default it installs into the current project, pinned to a commit. BLOCK means no install.
 
-Direct command: `python "~/.kiro/skills/skill-manager/scripts/kskill.py" <search|inspect|install|list|update|disable|enable|remove>`
+Direct command: `python "$HOME/.kiro/skills/skill-manager/scripts/kskill.py" <search|inspect|install|list|update|disable|enable|remove>`
 (`--json` goes before the command). `update` only compares and shows the diff; it never updates by itself.
 
 ## Known limits
@@ -105,6 +103,19 @@ Direct command: `python "~/.kiro/skills/skill-manager/scripts/kskill.py" <search
   detection only works in English.
 - Without `GITHUB_TOKEN`, GitHub search may return a 403; the curated repositories still work.
 - Hooks use Kiro 1.6.x's V2 format (`.kiro/hooks/*.json`); the old `.kiro.hook` format is no longer read.
+- The startup hook is per project. Rules, agents and `skill-manager` are global.
+- Not done: installing full Claude plugins (`install-plugin`) or an MCP server.
+- Kiro changes often. If something stops working, check `~/.kiro/logs/<date>/kiro.log`
+  (for example `hooks.reload.loaded`) and repeat the evaluation.
+
+## Repeat the evaluation
+
+```
+python eval/make_workspace.py "C:/path/empty" --as-project "C:\My Project"
+```
+
+Follow [eval/TASKS.md](eval/TASKS.md) (10 tasks, exact text) and score with `python eval/check.py "C:/path/empty"`.
+Run it once in Kiro and once in Claude Code, each in its own empty folder.
 
 ## Related
 

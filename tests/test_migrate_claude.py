@@ -1,4 +1,4 @@
-"""Tests de migrate_claude.py. Ejecutar: python -m unittest discover -s tests -v"""
+"""Tests for migrate_claude.py. Run: python -m unittest discover -s tests -v"""
 import json
 import subprocess
 import sys
@@ -129,7 +129,7 @@ class MemoryMigration(unittest.TestCase):
         self.mem.mkdir()
         (self.mem / "MEMORY.md").write_text("- indice\n", encoding="utf-8")
         (self.mem / "fb.md").write_text("---\nname: fb\ndescription: sin latex\nmetadata:\n  type: feedback\n---\nUsa texto plano.\n", encoding="utf-8")
-        (self.mem / "pr.md").write_text("---\nname: pr\ndescription: plan\nmetadata:\n  type: project\n  modified: 2026-12-01\n---\nEl examen es el viernes.\n", encoding="utf-8")
+        (self.mem / "pr.md").write_text("---\nname: pr\ndescription: plan\nmetadata:\n  type: project\n  modified: 2026-12-01\n---\nThe exam is on Friday.\n", encoding="utf-8")
 
     def tearDown(self):
         self._tmp.cleanup()
@@ -147,7 +147,7 @@ class MemoryMigration(unittest.TestCase):
         self.go("--apply")
         ag = (self.root / "AGENTS.md").read_text(encoding="utf-8")
         self.assertIn("Usa texto plano.", ag)
-        self.assertNotIn("El examen es el viernes.", ag)  # no se carga siempre
+        self.assertNotIn("The exam is on Friday.", ag)  # not always loaded
         self.assertIn("kcc/memory/INDEX.md", ag)
         self.assertTrue((self.root / ".kiro" / "kcc" / "memory" / "pr.md").exists())
         self.assertIn("pr.md", (self.root / ".kiro" / "kcc" / "memory" / "INDEX.md").read_text(encoding="utf-8"))
@@ -158,14 +158,14 @@ class MemoryMigration(unittest.TestCase):
         self.assertEqual((self.root / "AGENTS.md").read_text(encoding="utf-8").count("<!-- KCC:memoria:inicio -->"), 1)
 
     def test_existing_agents_md_is_preserved_and_undo_removes_only_block(self):
-        (self.root / "AGENTS.md").write_text("# Mio\n- regla propia\n", encoding="utf-8")
+        (self.root / "AGENTS.md").write_text("# Mine\n- my own rule\n", encoding="utf-8")
         self.go("--apply")
         ag = (self.root / "AGENTS.md").read_text(encoding="utf-8")
-        self.assertIn("regla propia", ag)
+        self.assertIn("my own rule", ag)
         self.assertIn("Usa texto plano.", ag)
         self.go("--undo", "--apply")
         after = (self.root / "AGENTS.md").read_text(encoding="utf-8")
-        self.assertIn("regla propia", after)
+        self.assertIn("my own rule", after)
         self.assertNotIn("KCC:memoria", after)
         self.assertFalse((self.root / ".kiro" / "kcc" / "memory").exists())
 
@@ -176,7 +176,7 @@ class MemoryMigration(unittest.TestCase):
 
 
 class MemoryDiscovery(unittest.TestCase):
-    """Proyecto SIN archivos de Claude: la memoria se busca en ~/.claude/projects (HOME falso)."""
+    """Project WITHOUT Claude files: memory is looked up in ~/.claude/projects (fake HOME)."""
 
     def setUp(self):
         import os
@@ -211,13 +211,13 @@ class MemoryDiscovery(unittest.TestCase):
         self.assertTrue(ag.startswith("# Project rules"))
 
     def test_similar_path_is_offered_not_applied(self):
-        # el proyecto se movio: la memoria quedo bajo otra ruta que acaba igual
+        # the project was moved: its memory is under another path with the same ending
         self.add_memory(self.enc(Path(self.proj.anchor) / "Otro" / "MiProyecto"))
         r = self.go("--apply")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn("[memory?]", r.stdout)
         self.assertIn("1 path segments", r.stdout)
-        self.assertFalse((self.proj / "AGENTS.md").exists())  # no adivina: hay que elegir
+        self.assertFalse((self.proj / "AGENTS.md").exists())  # does not guess: the user must pick
 
     def test_memory_dir_option_applies_chosen_candidate(self):
         mem = self.add_memory(self.enc(Path(self.proj.anchor) / "Otro" / "MiProyecto"))

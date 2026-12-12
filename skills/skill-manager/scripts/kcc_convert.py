@@ -26,7 +26,8 @@ UNSUPPORTED = ("allowed-tools", "disallowed-tools", "model", "effort", "context"
 
 
 def split_front_matter(text):
-    m = re.match(r"^---\r?\n(.*?)\r?\n---\r?\n", text, re.S)
+    text = text.lstrip("\ufeff")
+    m = re.match(r"^---\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|$)", text, re.S)
     if not m:
         raise ValueError("SKILL.md has no front-matter")
     return m.group(1), text[m.end():]
